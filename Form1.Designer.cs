@@ -1,4 +1,4 @@
-﻿namespace WaterBill
+namespace WaterBill
 {
     partial class Form1
     {
@@ -86,7 +86,7 @@
             comboCustomerType.Items.AddRange(new object[] { resources.GetString("comboCustomerType.Items"), resources.GetString("comboCustomerType.Items1"), resources.GetString("comboCustomerType.Items2"), resources.GetString("comboCustomerType.Items3") });
             resources.ApplyResources(comboCustomerType, "comboCustomerType");
             comboCustomerType.Name = "comboCustomerType";
-            comboCustomerType.SelectedValueChanged += comboCustomerType_SelectedValueChanged;
+            comboCustomerType.SelectedValueChanged += ComboCustomerType_SelectedValueChanged;
             // 
             // inputNumberOfPeople
             // 
@@ -119,7 +119,7 @@
             resources.ApplyResources(button1, "button1");
             button1.Name = "button1";
             button1.UseVisualStyleBackColor = false;
-            button1.Click += button1_Click;
+            button1.Click += BtnCalculate_Click;
             // 
             // label4
             // 
@@ -130,7 +130,6 @@
             // 
             resources.ApplyResources(label7, "label7");
             label7.Name = "label7";
-            label7.Click += label7_Click;
             // 
             // inputWaterConsumption
             // 
@@ -161,7 +160,6 @@
             // 
             resources.ApplyResources(label10, "label10");
             label10.Name = "label10";
-            label10.Click += label7_Click;
             // 
             // inputSubtotal
             // 
@@ -204,7 +202,7 @@
             // 
             invoicesToolStripMenuItem.Name = "invoicesToolStripMenuItem";
             resources.ApplyResources(invoicesToolStripMenuItem, "invoicesToolStripMenuItem");
-            invoicesToolStripMenuItem.Click += invoicesToolStripMenuItem_Click;
+            invoicesToolStripMenuItem.Click += InvoicesToolStripMenuItem_Click;
             // 
             // Form1
             // 

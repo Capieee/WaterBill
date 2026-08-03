@@ -1,15 +1,19 @@
-using System.Diagnostics.Eventing.Reader;
-
 namespace WaterBill
 {
     public partial class Form1 : Form
     {
-        List<Invoice> invoices = new List<Invoice>();
+        private readonly List<Invoice> invoices = new();
         private InvoiceListForm? invoiceListForm;
+
         public Form1()
         {
             InitializeComponent();
             inputNumberOfPeople.Enabled = false;
+        }
+        //output error message box
+        private void ShowError(string message)
+        {
+            MessageBox.Show(message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
         private bool TryParseInt(TextBox input, string fieldName, out int result)
         {
@@ -18,114 +22,118 @@ namespace WaterBill
             input.Focus();
             return false;
         }
-        private void ShowError(string message)
+        private bool ValidateInputs(
+            out int lastMonth, out int thisMonth,
+            out CustomerType customerType, out int numberOfPeople)
         {
-            MessageBox.Show(message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-        }
-        private void label7_Click(object sender, EventArgs e)
-        {
-        }
-        private void comboCustomerType_SelectedValueChanged(object sender, EventArgs e)
-        {
-            string customertype = comboCustomerType.SelectedItem.ToString();
-            if (customertype == "Household customer")
-            {
-                inputNumberOfPeople.Enabled = true;
-            }
-            else
-            {
-                inputNumberOfPeople.Enabled = false;
-            }
-        }
-        private void button1_Click(object sender, EventArgs e)
-        {
-            if (!TryParseInt(inputLastMonth, "Last month", out int lastMonth)) return;
-            if (!TryParseInt(inputThisMonth, "This month", out int thisMonth)) return;
-            if (thisMonth < lastMonth) { ShowError("This month must be >= Last month"); return; }
-            if (string.IsNullOrWhiteSpace(inputCustomerName.Text)) { ShowError("Customer name cannot be empty"); return; }
-            if (comboCustomerType.SelectedItem == null) { ShowError("Please select a customer type"); return; }
-            if (int.TryParse(inputCustomerName.Text, out _)) { ShowError("Customer name cannot be a number"); return; }
-            if (comboCustomerType.SelectedItem.ToString() == "Household customer" && string.IsNullOrWhiteSpace(inputNumberOfPeople.Text))
-            {
-                ShowError("Number of people cannot be empty for Household customer"); return;
-            }
-            string customerType = comboCustomerType.SelectedItem.ToString();
-            int numberOfPeople = 0;
-            if (customerType == "Household customer")
-            {
-                if (!TryParseInt(inputNumberOfPeople, "Number of people", out numberOfPeople) || numberOfPeople <= 0)
-                { ShowError("Number of people must be > 0"); return; }
-            }
-            int waterConsumption = thisMonth - lastMonth;
-            double basePrice = 0;
-            double EnvFee = 0;
-            if (customerType == "Household customer")
-            {
-                double consumptionPerPeople = (double)waterConsumption / numberOfPeople;
-                if (consumptionPerPeople < 10)
-                {
-                    basePrice = 5973;
-                    EnvFee = 597.3;
-                }
-                else if (consumptionPerPeople >= 10 && consumptionPerPeople < 20)
-                {
-                    basePrice = 7052;
-                    EnvFee = 705.2;
-                }
-                else if (consumptionPerPeople >= 20 && consumptionPerPeople < 30)
-                {
-                    basePrice = 8699;
-                    EnvFee = 866.90;
-                }
-                else
-                {
-                    basePrice = 15929;
-                    EnvFee = 1592.9;
-                }
-            }
-            else if (customerType == "Administrative agency, public services")
-            {
-                basePrice = 9955;
-                EnvFee = 995.50;
-            }
-            else if (customerType == "Production units")
-            {
-                basePrice = 11615;
-                EnvFee = 1161.5;
-            }
-            else if (customerType == "Business services")
-            {
-                basePrice = 22068;
-                EnvFee = 2206.80;
-            }
-            double subTotal = basePrice * waterConsumption;
-            double VATfee = subTotal * 0.1;
-            double total = subTotal + VATfee + EnvFee;
-            inputWaterConsumption.Text = waterConsumption.ToString();
-            inputBasePrice.Text = basePrice.ToString("F2");
-            inputEnvFee.Text = EnvFee.ToString("F2");
-            inputSubtotal.Text = subTotal.ToString("F2");
-            inputVATFee.Text = VATfee.ToString("F2");
-            inputTotal.Text = total.ToString("F2");
+            lastMonth = 0;
+            thisMonth = 0;
+            customerType = default;
+            numberOfPeople = 0;
 
-            Invoice invoice = new Invoice
+            // Validate name of customer
+            if (string.IsNullOrWhiteSpace(inputCustomerName.Text))
             {
-                customername = inputCustomerName.Text,
-                customerType = customerType,
-                waterConsumption = waterConsumption,
-                thisMonthReading = thisMonth,
-                lastMonthReading = lastMonth,
-                numberOfPeople = customerType == "Household customer" ? numberOfPeople : 0,
-                basePrice = basePrice,
-                EnvFee = EnvFee,
-                subTotal = subTotal,
-                VATfee = VATfee,
-                totalPrice = total
+                ShowError("Customer name cannot be empty");
+                inputCustomerName.Focus();
+                return false;
+            }
+
+            if (int.TryParse(inputCustomerName.Text, out _))
+            {
+                ShowError("Customer name cannot be a number");
+                inputCustomerName.Focus();
+                return false;
+            }
+
+            // Validate type of customer
+            if (comboCustomerType.SelectedItem == null)
+            {
+                ShowError("Please select a customer type");
+                return false;
+            }
+
+            customerType = BillingCalculator.FromDisplayName(comboCustomerType.SelectedItem.ToString()!);
+
+            //Validate numberofpeople (only for Household)
+            if (customerType == CustomerType.Household)
+            {
+                if (string.IsNullOrWhiteSpace(inputNumberOfPeople.Text))
+                {
+                    ShowError("Number of people cannot be empty for Household customer");
+                    inputNumberOfPeople.Focus();
+                    return false;
+                }
+
+                if (!TryParseInt(inputNumberOfPeople, "Number of people", out numberOfPeople)
+                    || numberOfPeople <= 0)
+                {
+                    ShowError("Number of people must be > 0");
+                    inputNumberOfPeople.Focus();
+                    return false;
+                }
+            }
+            //Validate number thismonth and lastmonth
+            if (!TryParseInt(inputLastMonth, "Last month", out lastMonth)) return false;
+            if (!TryParseInt(inputThisMonth, "This month", out thisMonth)) return false;
+
+            if (thisMonth < lastMonth)
+            {
+                ShowError("This month must be >= Last month");
+                inputThisMonth.Focus();
+                return false;
+            }
+
+            return true; 
+        }
+        //Input number to textbox 
+        private void DisplayBillingResult(BillingResult result)
+        {
+            inputWaterConsumption.Text = result.WaterConsumption.ToString();
+            inputBasePrice.Text        = result.BasePrice.ToString("F2");
+            inputEnvFee.Text           = result.EnvFee.ToString("F2");
+            inputSubtotal.Text         = result.SubTotal.ToString("F2");
+            inputVATFee.Text           = result.VatFee.ToString("F2");
+            inputTotal.Text            = result.Total.ToString("F2");
+        }
+        private void ComboCustomerType_SelectedValueChanged(object sender, EventArgs e)
+        {
+            string? selected = comboCustomerType.SelectedItem?.ToString();
+            inputNumberOfPeople.Enabled = selected == "Household customer";
+        }
+
+        private void BtnCalculate_Click(object sender, EventArgs e)
+        {
+            //Validate
+            if (!ValidateInputs(out int lastMonth, out int thisMonth,
+                                out CustomerType customerType, out int numberOfPeople))
+                return;
+
+            //Calculate (logic inside BillingCalculator)
+            BillingResult result = BillingCalculator.Calculate(
+                customerType, lastMonth, thisMonth, numberOfPeople);
+
+            DisplayBillingResult(result);
+            Invoice invoice = new()
+            {
+                CustomerName     = inputCustomerName.Text,
+                CustomerType     = customerType,
+                WaterConsumption = result.WaterConsumption,
+                ThisMonthReading = thisMonth,
+                LastMonthReading = lastMonth,
+                NumberOfPeople   = customerType == CustomerType.Household ? numberOfPeople : 0,
+                BasePrice        = result.BasePrice,
+                EnvFee           = result.EnvFee,
+                SubTotal         = result.SubTotal,
+                VatFee           = result.VatFee,
+                TotalPrice       = result.Total
             };
             invoices.Add(invoice);
+            MessageBox.Show("Invoice calculated and saved successfully!",
+                "Success", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
-        private void invoicesToolStripMenuItem_Click(object sender, EventArgs e)
+        private void InvoicesToolStripMenuItem_Click(object sender, EventArgs e)
         {
             if (invoiceListForm == null || invoiceListForm.IsDisposed)
             {

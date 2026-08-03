@@ -1,23 +1,19 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
 namespace WaterBill
 {
     public class Invoice
     {
-        public String customername { get; set; }
-        public String customerType { get; set; }
-        public int waterConsumption { get; set; }
-        public int thisMonthReading { get; set; }
-        public int lastMonthReading { get; set; }
-        public int numberOfPeople { get; set; } 
+        public string CustomerName { get; set; } = string.Empty;
+        public CustomerType CustomerType { get; set; }
+        public int WaterConsumption { get; set; }
+        public int ThisMonthReading { get; set; }
+        public int LastMonthReading { get; set; }
+        public int NumberOfPeople { get; set; }
 
-        public double basePrice { get; set; }
+        public double BasePrice { get; set; }
         public double EnvFee { get; set; }
-        public double totalPrice { get; set; }
-        public double subTotal { get; set; }
-        public double VATfee { get; set; }
-
+        public double SubTotal { get; set; }
+        public double VatFee { get; set; }
+        public double TotalPrice { get; set; }
+        public string CustomerTypeName => BillingCalculator.GetDisplayName(CustomerType);
     }
 }
